@@ -22,6 +22,20 @@
   register: dpkg_fix
   changed_when: false
 
+# The Kali image is old, but the packages below come from the current Kali repo. Newer
+# packages (gvmd, snmpd, ...) ship sysusers.d files using the 'u!' modifier, which only
+# systemd >= 257 understands. With the image's older systemd their post-install scripts die
+# with "Unknown modifier 'u!'" and apt fails. The packages do not declare that minimum
+# version, so apt does not upgrade systemd by itself - it has to be done first.
+- name: Upgrade systemd so new packages can create their system users
+  ansible.builtin.apt:
+    name:
+      - systemd
+      - systemd-sysv
+      - libpam-systemd
+      - udev
+    state: latest
+
 - name: Force resolve pyinstaller package conflict
   ansible.builtin.shell: |
     apt-get -o Dpkg::Options::="--force-overwrite" install -y pyinstaller-hooks-contrib
